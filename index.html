@@ -4,11 +4,14 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width,initial-scale=1.0">
 <script>
+  /* Dark is the default; a saved 'light' choice on this device wins. */
   try {
-    if (localStorage.getItem('vitb-cafes-theme') === 'dark') {
+    if (localStorage.getItem('vitb-cafes-theme') !== 'light') {
       document.documentElement.classList.add('dark-theme');
     }
-  } catch (_) {}
+  } catch (_) {
+    document.documentElement.classList.add('dark-theme');
+  }
 </script>
   <!-- Google tag (gtag.js) -->
 <script async src="https://www.googletagmanager.com/gtag/js?id=G-QQXLDF25ER"></script>
@@ -33,13 +36,17 @@
 <link rel="apple-touch-icon" href="/logo.png" />
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,600;0,700;1,400&family=DM+Sans:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Space+Grotesk:wght@500;600;700&display=swap" rel="stylesheet">
+<meta name="theme-color" content="#090909">
 <link rel="stylesheet" href="/style.css">
 <script src="https://www.google.com/recaptcha/api.js?render=6LeXz5ktAAAAACUxsPP5NMc-JoMLRFuOPp93WVwL"></script>
 
 
 </head>
 <body>
+<!-- Ambient page lighting + scroll progress (purely decorative) -->
+<div class="ambient" aria-hidden="true"><i class="amb a1"></i><i class="amb a2"></i></div>
+<div class="scroll-progress" id="scroll-progress" aria-hidden="true"></div>
 <!-- Instagram -->
 <a class="insta-link" href="https://instagram.com/vitbcafes" target="_blank" rel="noopener">
   <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
@@ -52,8 +59,17 @@
   
 <!-- ══════════════════════════════════════ HERO -->
 <section class="hero">
+  <div class="hero-fx" aria-hidden="true">
+    <canvas id="hero-canvas"></canvas>
+    <div class="hero-grid"></div>
+    <i class="orb o1"></i><i class="orb o2"></i><i class="orb o3"></i>
+    <span class="hero-chip c1"><b>☕</b>Tea &amp; Coffee</span>
+    <span class="hero-chip c2"><b>🥟</b>Momos</span>
+    <span class="hero-chip c3"><b>🍕</b>Pizza</span>
+    <span class="hero-chip c4"><b>🥪</b>Burgers</span>
+  </div>
   <div class="hero-dots"></div>
-  <div class="hero-badge"><span class="dot-pulse"></span>VIT Bhopal University</div>
+  <a class="hero-badge" href="https://www.google.com/maps/search/?api=1&amp;query=VIT+Bhopal+University" target="_blank" rel="noopener noreferrer" aria-label="VIT Bhopal University — open location in Google Maps"><span class="dot-pulse"></span>VIT Bhopal University<svg class="badge-pin" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 21s7-6.2 7-11.5A7 7 0 0 0 5 9.5C5 14.800 12 21 12 21z"/><circle cx="12" cy="9.5" r="2.5"/></svg></a>
   <h1 class="hero-title">VITB<em>Cafés</em></h1>
   <p class="hero-sub">Discover, rate &amp; review dishes across all 5 campus cafés — by VITians, for VITians</p>
   <div class="hero-search-row">
@@ -93,7 +109,10 @@
 </section>
 
 <!-- ══════════════════════════════════════ STICKY NAV -->
-<nav class="nav-wrap"><div class="nav-inner" id="cafe-tabs"></div></nav>
+<nav class="nav-wrap" id="nav-wrap" aria-label="Cafés">
+  <div class="nav-inner" id="cafe-tabs"></div>
+  <span class="nav-indicator" id="nav-indicator" aria-hidden="true"></span>
+</nav>
 <div id="search-view">
   <div class="content">
     <div class="sh">
@@ -186,10 +205,10 @@
 
 <!-- ══════════════════════════════════════ ABOUT MODAL -->
 <div class="overlay" id="about-overlay">
-  <div class="about-modal">
+  <div class="about-modal" role="dialog" aria-modal="true" aria-labelledby="about-title">
     <div class="about-hero">
       <div class="about-logo">🍽️</div>
-      <div class="about-title">VITB <em>Cafés</em></div>
+      <div class="about-title" id="about-title">VITB <em>Cafés</em></div>
       <div class="about-badge">Made for VITians · By VITians</div>
     </div>
     <div class="about-body">
@@ -227,11 +246,11 @@
 
 <!-- ══════════════════════════════════════ RATING MODAL -->
 <div class="overlay" id="overlay">
-  <div class="modal">
+  <div class="modal" role="dialog" aria-modal="true" aria-labelledby="m-dish">
     <div class="m-top">
       <div class="m-cpill" id="m-cpill"></div>
       <div class="m-dish" id="m-dish"></div>
-      <button class="m-close" id="m-close">✕</button>
+      <button class="m-close" id="m-close" aria-label="Close">✕</button>
     </div>
     <!-- Current rating summary shown in modal -->
     <div id="m-cur-block"></div>
@@ -1836,8 +1855,8 @@ function setTheme(theme){
   themeToggle.title=label;
   try{localStorage.setItem('vitb-cafes-theme',isDark?'dark':'light')}catch(_){}
 }
-let savedTheme='light';
-try{savedTheme=localStorage.getItem('vitb-cafes-theme')||'light'}catch(_){}
+let savedTheme='dark';
+try{savedTheme=localStorage.getItem('vitb-cafes-theme')||'dark'}catch(_){}
 setTheme(savedTheme);
 themeToggle.addEventListener('click',()=>{
   setTheme(document.documentElement.classList.contains('dark-theme')?'light':'dark');
@@ -1897,5 +1916,7 @@ document.getElementById('about-overlay').addEventListener('click',e=>{
     window.scrollTo({top:0, behavior:'smooth'});
   });
 </script>
+<!-- Visual enhancements only (particles, reveal, tilt, count-up). Safe to remove: the app works without it. -->
+<script src="/ui-enhance.js"></script>
 </body>
 </html>
