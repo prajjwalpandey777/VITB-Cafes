@@ -459,6 +459,129 @@
     }
   });
 
+  /* ───────────────── history: Back button / swipe-back moves between screens ─────────────────
+     The app is a single page, so the browser had no earlier entry to go back to and Back left the
+     site. This gives every "screen" its own history entry (state only — the URL does not change):
+       • choosing a café tab            • opening the search results
+       • the rating / view dialog       • the About dialog
+       • the quick-links menu           • the price-range menu
+     Back (browser, Android button, iOS/Android swipe) undoes the latest step; Forward redoes
+     tabs/search. On the very first screen Back leaves the site, as with any normal website — the
+     page deliberately never traps the visitor. App logic is untouched: this only listens to the DOM
+     and presses the app's own close/tab/search controls. */
+  safe('history', function () {
+    if (!window.history || !history.pushState || !hasMO) return;
+    var tabsBox = $('#cafe-tabs'), sv = $('#search-view'), si = $('#search-input');
+    var ovRate = $('#overlay'), ovAbout = $('#about-overlay'), dd = $('#hbg-dd'), pf = $('#pf-dropdown');
+    if (!tabsBox || !sv || !si) return;
+    try { history.scrollRestoration = 'manual'; } catch (_) {}
+
+    var busy = false, selfPop = false, queued = false, qTimer = 0, popGuard = 0;
+
+    function activeTab() { var t = $('.cafe-tab.active', tabsBox); return t && t.dataset ? t.dataset.id : ''; }
+    function is(el) { return !!el && el.classList.contains('open'); }
+    function layerNow() { return is(ovRate) ? 'modal' : is(ovAbout) ? 'about' : is(dd) ? 'menu' : is(pf) ? 'price' : ''; }
+    function readUI() { return { tab: activeTab(), q: sv.classList.contains('on') ? (si.value || '').trim() : '', layer: layerNow() }; }
+    function cur() { var s = history.state; return s && s.vitb ? s : null; }
+    function mk(o, idx, y) { return { vitb: 1, idx: idx, tab: o.tab, q: o.q, layer: o.layer, y: y || 0 }; }
+    function upd(h, patch) { var r = {}, k; for (k in h) r[k] = h[k]; for (k in patch) r[k] = patch[k]; return r; }
+    function popBack() {
+      selfPop = true;
+      clearTimeout(popGuard);
+      popGuard = setTimeout(function () { selfPop = false; schedule(); }, 700);   // safety net
+      history.back();
+    }
+
+    function reconcile() {
+      queued = false;
+      if (busy || selfPop) return;
+      var h = cur(); if (!h) return;
+      var ui = readUI(); if (!ui.tab) return;            // tabs are mid-rebuild
+      var y = window.pageYOffset || 0;
+
+      // overlays: opening pushes an entry, closing from the UI pops it
+      if (ui.layer !== h.layer) {
+        if (ui.layer && !h.layer) {
+          history.replaceState(upd(h, { y: y }), '');
+          history.pushState(mk({ tab: h.tab, q: h.q, layer: ui.layer }, h.idx + 1, 0), '');
+        } else if (!ui.layer && h.layer) {
+          if (h.idx > 0) popBack(); else history.replaceState(mk({ tab: h.tab, q: h.q, layer: '' }, h.idx, h.y), '');
+        } else {
+          history.replaceState(upd(h, { layer: ui.layer }), '');
+        }
+        return;
+      }
+      if (ui.layer) return;                              // a dialog is open: wait for it to close
+
+      var tabChanged = ui.tab !== h.tab, qOpen = !!ui.q, hOpen = !!h.q;
+      if (!tabChanged && qOpen === hOpen) {
+        if (qOpen && ui.q !== h.q) {                     // still searching: keep the latest query (throttled)
+          clearTimeout(qTimer);
+          qTimer = setTimeout(function () {
+            var h2 = cur(), u2 = readUI();
+            if (h2 && !h2.layer && !u2.layer && u2.q && h2.q && u2.tab === h2.tab && u2.q !== h2.q) history.replaceState(upd(h2, { q: u2.q }), '');
+          }, 500);
+        }
+        return;
+      }
+      if (!tabChanged && !qOpen && hOpen) {              // search cleared on the same café
+        if (h.idx > 0) popBack(); else history.replaceState(upd(h, { q: '' }), '');
+        return;
+      }
+      // a new screen: another café, or search results opened
+      history.replaceState(upd(h, { y: y }), '');
+      history.pushState(mk(ui, h.idx + 1, 0), '');
+    }
+    function schedule() { if (queued) return; queued = true; Promise.resolve().then(reconcile); }
+
+    function closeLayersExcept(keep) {
+      if (is(ovRate) && keep !== 'modal') { var m = $('#m-close'); if (m) m.click(); }
+      if (is(ovAbout) && keep !== 'about') { var a = $('#about-close'); if (a) a.click(); }
+      if (is(dd) && keep !== 'menu') { var b = $('#hbg-btn'); if (b) b.click(); }
+      if (is(pf) && keep !== 'price') doc.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true }));
+    }
+    function apply(T) {
+      busy = true;
+      try {
+        closeLayersExcept(T.layer);
+        var ui = readUI();
+        if (T.tab && T.tab !== ui.tab) {
+          var tb = $('.cafe-tab[data-id="' + T.tab + '"]', tabsBox);
+          if (tb) tb.click();                              // the app's own tab handler (also leaves search)
+        }
+        var qNow = sv.classList.contains('on') ? (si.value || '').trim() : '';
+        if ((T.q || '') !== qNow) {
+          si.value = T.q || '';
+          si.dispatchEvent(new Event('input', { bubbles: true }));   // the app's own search handler
+          if (!T.q && si.blur) si.blur();
+        }
+      } catch (err) { if (window.console) console.warn('[ui-enhance] history apply:', err); }
+      setTimeout(function () {
+        busy = false;
+        var h = cur();
+        if (h && h.layer && !layerNow()) history.replaceState(upd(h, { layer: '' }), '');   // dialogs cannot be re-created by Forward
+        try { window.scrollTo({ top: T.y || 0, behavior: 'instant' }); } catch (_) { window.scrollTo(0, T.y || 0); }
+        schedule();
+      }, 0);
+    }
+
+    window.addEventListener('popstate', function (e) {
+      var T = e.state && e.state.vitb ? e.state : null;
+      if (selfPop) { selfPop = false; clearTimeout(popGuard); schedule(); return; }
+      if (!T) return;
+      apply(T);
+    });
+
+    var first = readUI(), prev = cur();
+    history.replaceState(mk({ tab: first.tab, q: first.q, layer: '' }, prev ? prev.idx : 0, 0), '');
+
+    var mo = new MutationObserver(schedule);
+    mo.observe(tabsBox, { childList: true, subtree: true, attributes: true, attributeFilter: ['class'] });
+    mo.observe(sv, { attributes: true, attributeFilter: ['class'] });
+    [ovRate, ovAbout, dd, pf].forEach(function (el) { if (el) mo.observe(el, { attributes: true, attributeFilter: ['class'] }); });
+    si.addEventListener('input', schedule);
+  });
+   
   /* ───────────────── theme switch: brief cross-fade ───────────────── */
   safe('theme', function () {
     var tg = $('#theme-toggle');
