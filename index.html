@@ -1329,12 +1329,12 @@ async function saveR(cafeId, itemName, rating, name, review) {
 }
 
 // POST feedback to MongoDB
-async function saveFeedback(name, cafe, type, message,clientId: getClientId()) {
+async function saveFeedback(name, cafe, type, message) {
   try {
     const res = await fetch(`${API_BASE}/api/feedback`, {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ name, cafe, type, message }),
+      body: JSON.stringify({ name, cafe, type, message,clientId: getClientId() }),
     });
 
     const data = await res.json().catch(() => ({}));
