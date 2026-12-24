@@ -96,6 +96,22 @@ async function sendFeedbackEmail(feedback) {
 // POST /api/feedback
 router.post('/', feedbackLimiter, async (req, res, next) => {
   try {
+
+
+    const ip = cleanText(req.ip, 100);
+const cutoff = new Date(Date.now() - 24 * 60 * 60 * 1000);
+
+const recentCount = await Feedback.countDocuments({
+  ip,
+  createdAt: { $gte: cutoff }
+});
+
+if (recentCount >= 2) {
+  return res.status(429).json({
+    error: 'You can send feedback twice within 24 hours. Please try again later.'
+  });
+}
+    
     const message = cleanText(req.body.message, 800);
     if (!message) return res.status(400).json({ error: 'message is required.' });
 
@@ -103,7 +119,8 @@ router.post('/', feedbackLimiter, async (req, res, next) => {
       name: cleanText(req.body.name, 60, 'Anonymous VITian'),
       cafe: cleanText(req.body.cafe, 60, 'General'),
       type: cleanText(req.body.type, 80, 'General Feedback'),
-      message
+      message,
+      ip
     });
 
     // Respond right away; the email is sent in the background so a slow or
