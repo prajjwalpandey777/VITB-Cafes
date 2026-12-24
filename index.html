@@ -1332,14 +1332,22 @@ async function saveR(cafeId, itemName, rating, name, review) {
 async function saveFeedback(name, cafe, type, message) {
   try {
     const res = await fetch(`${API_BASE}/api/feedback`, {
-      method:  'POST',
+      method: 'POST',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({ name, cafe, type, message }),
     });
-    if (!res.ok) throw new Error('Server error');
+
+    const data = await res.json().catch(() => ({}));
+
+    if (!res.ok) {
+      showToast(data.error || 'Could not send feedback. Please try again.');
+      return false;
+    }
+
     return true;
-  } catch(e) {
+  } catch (e) {
     console.warn('Feedback save failed:', e.message);
+    showToast('Could not connect. Please try again.');
     return false;
   }
 }
@@ -1854,6 +1862,8 @@ document.getElementById('fb-submit').addEventListener('click', async ()=>{
   btn.textContent = 'Send Feedback →';
   btn.disabled = false;
 
+  if (!ok) return;
+  
   document.getElementById('fb-message').value='';
   document.getElementById('fb-name').value='';
   const el=document.getElementById('fb-ok');
