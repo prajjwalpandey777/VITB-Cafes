@@ -98,18 +98,22 @@ router.post('/', feedbackLimiter, async (req, res, next) => {
   try {
 
 
-    const ip = cleanText(req.ip, 100);
+    const clientId = cleanText(req.body.clientId, 100);
+const ip = cleanText(req.ip, 100);
 const cutoff = new Date(Date.now() - 24 * 60 * 60 * 1000);
 
-const recentCount = await Feedback.countDocuments({
-  ip,
-  createdAt: { $gte: cutoff }
-});
-
-if (recentCount >= 2) {
-  return res.status(429).json({
-    error: 'You can send feedback twice within 24 hours. Please try again later.'
+if (clientId && ip) {
+  const recentCount = await Feedback.countDocuments({
+    clientId,
+    ip,
+    createdAt: { $gte: cutoff }
   });
+
+  if (recentCount >= 2) {
+    return res.status(429).json({
+      error: 'Sorry, you can only send two feedbacks within 24 hours.'
+    });
+  }
 }
     
     const message = cleanText(req.body.message, 800);
@@ -120,6 +124,7 @@ if (recentCount >= 2) {
       cafe: cleanText(req.body.cafe, 60, 'General'),
       type: cleanText(req.body.type, 80, 'General Feedback'),
       message,
+      clientId,
       ip
     });
 
