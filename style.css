@@ -1157,3 +1157,9 @@ html:not(.dark-theme) .hbg-dropdown{background:rgba(255,255,255,.92)}
 
 /* reCAPTCHA badge is hidden on purpose (attribution lives in the footer) */
 .grecaptcha-badge{visibility:hidden !important;}
+
+
+.get-app { margin:0 auto; padding:10px 16px; border:0; border-radius:999px;
+  background:linear-gradient(135deg,#ffb020,#ff8a00); color:#1a1005;
+  font:700 14px/1 inherit; font-family:inherit; white-space:nowrap; cursor:pointer; }
+.get-app[hidden] { display:none; }
