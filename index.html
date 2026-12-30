@@ -40,7 +40,8 @@
 <meta name="theme-color" content="#090909">
 <link rel="stylesheet" href="/style.css">
 <script src="https://www.google.com/recaptcha/api.js?render=6LeXz5ktAAAAACUxsPP5NMc-JoMLRFuOPp93WVwL"></script>
-
+<link rel="manifest" href="/manifest.json">
+<link rel="apple-touch-icon" href="/icon-192.png">
 
 </head>
 <body>
@@ -56,6 +57,8 @@
   </svg>
   @vitbcafes
 </a>
+
+  <button type="button" class="get-app" id="installBtn" hidden>Get App</button>
   
 <!-- ══════════════════════════════════════ HERO -->
 <section class="hero">
@@ -1978,5 +1981,51 @@ document.getElementById('about-overlay').addEventListener('click',e=>{
 </script>
 <!-- Visual enhancements only (particles, reveal, tilt, count-up). Safe to remove: the app works without it. -->
 <script src="/ui-enhance.js"></script>
+  <script>
+(() => {
+  // Install button
+  const btn = document.getElementById('installBtn');
+  const installed = matchMedia('(display-mode: standalone)').matches || navigator.standalone;
+  const isIOS = /iphone|ipad|ipod/i.test(navigator.userAgent);
+  let promptEvent = null;
+
+  if (isIOS && !installed) btn.hidden = false;
+  addEventListener('beforeinstallprompt', e => {
+    e.preventDefault();
+    promptEvent = e;
+    btn.hidden = false;
+  });
+  btn.addEventListener('click', async () => {
+    if (promptEvent) {
+      promptEvent.prompt();
+      await promptEvent.userChoice;
+      promptEvent = null;
+      btn.hidden = true;
+    } else if (isIOS) {
+      alert('In Safari: tap Share, then "Add to Home Screen", then "Add".');
+    }
+  });
+  addEventListener('appinstalled', () => btn.hidden = true);
+
+  // Auto-refresh after a new deploy
+  const getTag = async () => {
+    try {
+      const res = await fetch('/', { method: 'HEAD', cache: 'no-store' });
+      return res.ok ? res.headers.get('etag') : null;
+    } catch { return null; }
+  };
+  let first = null;
+  getTag().then(tag => first = tag);
+  async function check() {
+    if (document.visibilityState !== 'visible') return;
+    if ([...document.querySelectorAll('textarea, input[type="text"]')].some(el => el.value.trim())) return;
+    const latest = await getTag();
+    if (!first) first = latest;
+    else if (latest && latest !== first) location.reload();
+  }
+  document.addEventListener('visibilitychange', check);
+  setInterval(check, 60000);
+})();
+</script>
 </body>
 </html>
