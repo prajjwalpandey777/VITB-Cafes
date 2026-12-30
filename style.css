@@ -1159,7 +1159,7 @@ html:not(.dark-theme) .hbg-dropdown{background:rgba(255,255,255,.92)}
 .grecaptcha-badge{visibility:hidden !important;}
 
 
-.get-app { position:fixed; z-index:1000; left:50%; transform:translateX(-50%);
+.get-app { position:absolute; z-index:1000; left:50%; transform:translateX(-50%);
   top:calc(env(safe-area-inset-top, 0px) + 16px);
   height:40px; padding:0 14px; display:flex; align-items:center; gap:6px;
   border:0; border-radius:999px; cursor:pointer; white-space:nowrap;
