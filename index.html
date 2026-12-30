@@ -58,7 +58,12 @@
   @vitbcafes
 </a>
 
-  <button type="button" class="get-app" id="installBtn" hidden>Get App</button>
+<button type="button" class="get-app" id="installBtn" aria-label="Get app" title="Get app">
+  <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor"
+       stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+    <path d="M12 4v11M7 11l5 5 5-5M5 20h14"/>
+  </svg>
+</button>
   
 <!-- ══════════════════════════════════════ HERO -->
 <section class="hero">
@@ -1983,26 +1988,26 @@ document.getElementById('about-overlay').addEventListener('click',e=>{
 <script src="/ui-enhance.js"></script>
   <script>
 (() => {
-  // Install button
+    // Install button
   const btn = document.getElementById('installBtn');
-  const installed = matchMedia('(display-mode: standalone)').matches || navigator.standalone;
   const isIOS = /iphone|ipad|ipod/i.test(navigator.userAgent);
   let promptEvent = null;
 
-  if (isIOS && !installed) btn.hidden = false;
+  if (matchMedia('(display-mode: standalone)').matches || navigator.standalone) btn.hidden = true;
+
   addEventListener('beforeinstallprompt', e => {
     e.preventDefault();
     promptEvent = e;
-    btn.hidden = false;
   });
   btn.addEventListener('click', async () => {
     if (promptEvent) {
       promptEvent.prompt();
       await promptEvent.userChoice;
       promptEvent = null;
-      btn.hidden = true;
-    } else if (isIOS) {
-      alert('In Safari: tap Share, then "Add to Home Screen", then "Add".');
+    } else {
+      alert(isIOS
+        ? 'Open this site in Safari, tap Share, then "Add to Home Screen".'
+        : 'Open this site in Chrome, tap the menu, then "Install app" or "Add to Home screen". If it is already installed, open it from your home screen.');
     }
   });
   addEventListener('appinstalled', () => btn.hidden = true);
