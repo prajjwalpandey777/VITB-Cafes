@@ -2043,5 +2043,21 @@ document.getElementById('about-overlay').addEventListener('click',e=>{
   setInterval(check, 60000);
 })();
 </script>
+  <script>
+(() => {
+  const search = document.querySelector('input[placeholder^="Search any dish"]');
+  const box = document.querySelector('.maker');
+  if (!search || !box) return;
+
+  const update = () => {
+    box.style.display = search.value.trim() ? 'none' : '';
+  };
+  search.addEventListener('input', update);
+  // also covers clear (×) buttons and Escape
+  document.addEventListener('click', () => setTimeout(update));
+  document.addEventListener('keyup', update);
+  update();
+})();
+</script>
 </body>
 </html>
