@@ -1193,3 +1193,34 @@ html:not(.dark-theme) .hbg-dropdown{background:rgba(255,255,255,.92)}
 #splash h2 { position:absolute; top:calc(50% + 75px); }
 #splash .bar { position:absolute; top:calc(50% + 125px); }
 @keyframes pulse { 50% { transform:scale(1.15); } }
+
+
+@property --spin { syntax:'<angle>'; inherits:false; initial-value:0deg; }
+
+.maker { position:relative; z-index:1; display:flex; flex-direction:column;
+  align-items:center; gap:8px; width:min(90%, 420px); margin:32px auto;
+  padding:22px 16px; box-sizing:border-box; border-radius:20px;
+  text-align:center; text-decoration:none; color:inherit;
+  background:rgba(249,115,22,.08);
+  animation:makerFloat 4s ease-in-out infinite; }
+
+.maker::before { content:""; position:absolute; inset:0; padding:2px; border-radius:inherit;
+  background:conic-gradient(from var(--spin), #ff8a00, #ffd166, #ff3d77, #7c3aed, #ff8a00);
+  -webkit-mask:linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0);
+  -webkit-mask-composite:xor; mask-composite:exclude;
+  animation:makerSpin 3s linear infinite; }
+
+.maker small { font-size:12px; font-weight:600; opacity:.75; }
+.maker strong { font-size:clamp(18px, 5.5vw, 24px);
+  background:linear-gradient(90deg,#ea580c,#f59e0b,#e11d48,#ea580c);
+  background-size:200% auto; -webkit-background-clip:text; background-clip:text;
+  color:transparent; animation:makerShine 3s linear infinite; }
+
+.maker:hover, .maker:focus-visible { box-shadow:0 0 30px rgba(255,138,0,.45); }
+
+@keyframes makerSpin { to { --spin:360deg; } }
+@keyframes makerShine { to { background-position:-200% center; } }
+@keyframes makerFloat { 50% { transform:translateY(-6px); } }
+@media (prefers-reduced-motion:reduce) {
+  .maker, .maker::before, .maker strong { animation:none; }
+}
