@@ -1189,3 +1189,7 @@ html:not(.dark-theme) .hbg-dropdown{background:rgba(255,255,255,.92)}
 @media (display-mode: standalone) {
   #splash { display:flex; }
 }
+#splash img { animation:pulse .8s ease .1s both; }
+#splash h2 { position:absolute; top:calc(50% + 75px); }
+#splash .bar { position:absolute; top:calc(50% + 125px); }
+@keyframes pulse { 50% { transform:scale(1.15); } }
